@@ -1,0 +1,8 @@
+node_modules
+.next
+.git
+.vscode
+.idea
+*.log
+dist
+build
