@@ -43,6 +43,7 @@ export default function Chat() {
   const [systemPrompt, setSystemPrompt] = usePersistedState('chat-sysprompt', 'You are a helpful, professional AI coding assistant.');
   const [temperature, setTemperature] = usePersistedState('chat-temp', 0.7);
   const [maxTokens, setMaxTokens] = usePersistedState('chat-tokens', 2048);
+  const [servingEngine, setServingEngine] = usePersistedState('chat-serving-engine', 'litserve');
   const [localModels, setLocalModels] = useState<string[]>([]);
 
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -53,6 +54,26 @@ export default function Chat() {
       .then(data => setLocalModels(data.map((d: any) => d.name)))
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    const checkServingStatus = () => {
+      fetch('http://localhost:8003/serving-status')
+        .then(r => r.json())
+        .then(data => {
+          if (data.loaded && data.model_id) {
+             setProvider('litserve');
+             setModel(data.model_id);
+             if (data.engine) {
+                setServingEngine(data.engine);
+             }
+          }
+        })
+        .catch(() => {});
+    };
+    checkServingStatus();
+    const interval = setInterval(checkServingStatus, 5000);
+    return () => clearInterval(interval);
+  }, [setProvider, setModel, setServingEngine]);
 
   // Load sessions from localStorage
   useEffect(() => {
@@ -118,6 +139,7 @@ export default function Chat() {
           model,
           temperature,
           maxTokens,
+          servingEngine,
           apiKey: provider === 'huggingface' ? hfToken : apiKey
         })
       });
@@ -348,6 +370,26 @@ export default function Chat() {
                      ]}
                   />
                </div>
+
+               {provider === 'litserve' && (
+                  <div className="space-y-3 bg-zinc-900/50 backdrop-blur-md p-4 rounded-3xl border border-white/5 shadow-2xl">
+                     <label className="text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-1 flex items-center gap-1.5">
+                        <Zap size={10} className="text-indigo-400" /> Serving Engine
+                     </label>
+                     <CustomSelect
+                        value={servingEngine}
+                        onChange={setServingEngine}
+                        options={[
+                           { value: 'litserve', label: 'LitServe Worker' },
+                           { value: 'vllm', label: 'vLLM Engine' },
+                           { value: 'llama.cpp', label: 'llama.cpp GGUF' }
+                        ]}
+                     />
+                     <div className="text-[10px] text-zinc-500 font-mono mt-1">
+                        Active: <span className="text-indigo-400 font-bold">{servingEngine.toUpperCase()}</span>
+                      </div>
+                  </div>
+               )}
 
                <div className="space-y-3">
                   <label className="text-xs font-black text-zinc-400 uppercase tracking-widest ml-1">Foundation Model</label>

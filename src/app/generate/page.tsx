@@ -26,6 +26,8 @@ export default function Generate() {
   const [conserveTokens, setConserveTokens] = usePersistedState('gen-conserve', false);
   const [rateLimit, setRateLimit] = usePersistedState('gen-rateLimit', 0);
   const [mcpServers, setMcpServers] = usePersistedState('gen-mcp', '');
+  const [taskType, setTaskType] = usePersistedState('gen-taskType', 'sft');
+  const [useNemo, setUseNemo] = usePersistedState('gen-useNemo', false);
   
   // HF Export Options (for Generate)
   const [hfExportRepo, setHfExportRepo] = usePersistedState('gen-hfRepo', '');
@@ -125,6 +127,8 @@ export default function Generate() {
       form.append('use_rag', useRag.toString());
       form.append('conserve_tokens', conserveTokens.toString());
       form.append('rate_limit', rateLimit.toString());
+      form.append('task_type', taskType);
+      form.append('use_nemo', useNemo.toString());
       if (mcpServers) form.append('mcp_servers', mcpServers);
       
       const apiKey = getApiKey();
@@ -250,6 +254,20 @@ export default function Generate() {
                 </div>
               </div>
 
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider ml-1">Dataset Task Target</label>
+                <CustomSelect
+                  value={taskType}
+                  onChange={setTaskType}
+                  options={[
+                    { value: 'sft', label: 'SFT (Supervised Fine-Tuning)' },
+                    { value: 'dpo', label: 'DPO (Direct Preference Optimization)' },
+                    { value: 'grpo', label: 'GRPO (Group Relative Policy)' },
+                    { value: 'rlvr', label: 'RLVR (Verifiable Rewards)' }
+                  ]}
+                />
+              </div>
+
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider ml-1">Pairs / Rows</label>
@@ -294,6 +312,14 @@ export default function Generate() {
                 <div className="flex-1">
                   <p className="text-xs font-bold text-zinc-200 group-hover:text-white transition-colors">Apply RAG</p>
                   <p className="text-xs text-zinc-400">Ground generation in uploaded files</p>
+                </div>
+              </label>
+
+              <label className="flex items-center gap-3 p-3 bg-black/20 rounded-2xl border border-white/5 cursor-pointer hover:bg-black/40 transition-colors group">
+                <input type="checkbox" checked={useNemo} onChange={e => setUseNemo(e.target.checked)} className="accent-indigo-500 h-4 w-4 rounded" />
+                <div className="flex-1">
+                  <p className="text-xs font-bold text-zinc-200 group-hover:text-white transition-colors">NeMo SDG Critique-Refine</p>
+                  <p className="text-xs text-zinc-400">NVIDIA NeMo SDG Critique & Refine steps</p>
                 </div>
               </label>
 

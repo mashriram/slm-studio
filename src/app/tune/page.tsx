@@ -50,6 +50,7 @@ export default function Tune() {
 
   // Step 3: Hyperparams
   const [config, setConfig] = usePersistedState<any>('tune-config', {
+    method: "sft",
     lora: { r: 16, alpha: 32, dropout: 0.05, target_modules: ["q_proj", "v_proj"] },
     quantization: "nf4",
     learning_rate: 2e-4,
@@ -135,7 +136,8 @@ export default function Tune() {
         }
       };
 
-      const res = await fetch(`${TUNE_API}/train`, {
+      const endpoint = config.method === "dad" ? `${TUNE_API}/train-dad` : `${TUNE_API}/train`;
+      const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -347,6 +349,20 @@ export default function Tune() {
                      <div className="space-y-2">
                         <label className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Learning Rate</label>
                         <input type="text" value={config.learning_rate} onChange={e => setConfig({ ...config, learning_rate: parseFloat(e.target.value) })} className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-2.5 text-sm font-bold" />
+                     </div>
+                     <div className="space-y-2">
+                        <label className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Fine-Tuning Method</label>
+                        <CustomSelect 
+                           value={config.method || 'sft'} 
+                           onChange={(val) => setConfig({ ...config, method: val })}
+                           options={[
+                               { value: 'sft', label: 'SFT (Supervised Fine-Tuning)' },
+                               { value: 'dpo', label: 'DPO (Direct Preference Optimization)' },
+                               { value: 'grpo', label: 'GRPO (Group Relative Policy)' },
+                               { value: 'rlvr', label: 'RLVR (Verifiable Rewards)' },
+                               { value: 'dad', label: 'DAD (Decoupled Analytical Dense)' }
+                           ]}
+                        />
                      </div>
                   </div>
                </div>
